@@ -4,6 +4,7 @@ import 'package:provider/provider.dart';
 
 import 'downloader.dart';
 import 'download_page.dart';
+import 'hidden_songs_page.dart';
 import 'library_page.dart';
 import 'perf_logger.dart';
 import 'player_controller.dart';
@@ -69,6 +70,16 @@ class _HomeState extends State<Home> {
 
   @override
   Widget build(BuildContext context) => Scaffold(
+    appBar: AppBar(
+      title: Text(const ['Library', 'Playlists', 'Search', 'Download'][tab]),
+      actions: [
+        IconButton(
+          tooltip: 'Hidden songs',
+          icon: const Icon(Icons.visibility_off_outlined),
+          onPressed: () => Navigator.push(context, MaterialPageRoute(builder: (_) => const HiddenSongsPage())),
+        ),
+      ],
+    ),
     body: IndexedStack(index: tab, children: const [LibraryPage(), PlaylistsPage(), SearchPage(), DownloadPage()]),
     bottomNavigationBar: Column(
       mainAxisSize: MainAxisSize.min,

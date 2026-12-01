@@ -440,6 +440,18 @@ class PlayerController extends ChangeNotifier {
     await scan();
   }
 
+  /// Unhides several songs at once. Hidden songs stay in [library] (the pages
+  /// just filter them out), so no rescan is needed.
+  Future<void> unhideTracks(Iterable<String> paths) async {
+    final toRemove = paths.toList(); // copy: [paths] may be a view of hiddenTracks
+    final before = hiddenTracks.length;
+    hiddenTracks.removeAll(toRemove);
+    if (hiddenTracks.length == before) return;
+    final prefs = await SharedPreferences.getInstance();
+    await prefs.setStringList('hiddenTracks', hiddenTracks.toList());
+    notifyListeners();
+  }
+
   Future<void> delete(Track t) async {
     try {
       await File(t.path).delete();
