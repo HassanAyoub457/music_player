@@ -35,7 +35,7 @@ class TrackArtwork extends StatelessWidget {
                 cacheWidth: cacheSize,
                 gaplessPlayback: true,
                 filterQuality: FilterQuality.low,
-                errorBuilder: (_, __, ___) => _placeholder(colors),
+                errorBuilder: (_, _, _) => _placeholder(colors),
               )
             : _placeholder(colors),
       ),
@@ -92,7 +92,7 @@ class _SpinningDiscState extends State<SpinningDisc> {
   @override
   void didChangeDependencies() {
     super.didChangeDependencies();
-    _visible = TickerMode.of(context); // same signal Flutter uses to pause animations
+    _visible = TickerMode.valuesOf(context).enabled; // same signal Flutter uses to pause animations
     _sync();
   }
 
@@ -152,7 +152,7 @@ class _SpinningDiscState extends State<SpinningDisc> {
                             cacheWidth: cacheSize,
                             gaplessPlayback: true,
                             filterQuality: FilterQuality.low,
-                            errorBuilder: (_, __, ___) => _fallback(colors),
+                            errorBuilder: (_, _, _) => _fallback(colors),
                           )
                         : _fallback(colors),
                   ),

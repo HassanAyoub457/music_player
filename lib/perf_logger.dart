@@ -23,6 +23,7 @@ class PerfLog {
   static bool _busy = false;
   static bool _downloadWorks = false;
   static File? _fallback;
+  // ignore: unused_field
   static Timer? _flush;
 
   static const _header = 't_ms,build_ms,raster_ms,total_ms,vsync_ms,playing';

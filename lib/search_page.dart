@@ -125,7 +125,7 @@ class _SearchPageState extends State<SearchPage> {
               r.thumbnail,
               fit: BoxFit.cover,
               cacheWidth: 192,
-              errorBuilder: (_, __, ___) => const ColoredBox(
+              errorBuilder: (_, _, _) => const ColoredBox(
                 color: Colors.black26,
                 child: Icon(Icons.music_video),
               ),
