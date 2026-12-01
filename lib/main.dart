@@ -16,7 +16,12 @@ import 'widgets.dart';
 Future<void> main() async {
   WidgetsFlutterBinding.ensureInitialized();
   PerfLog.start(); // frame timing CSV (profile/debug only)
-  await JustAudioBackground.init(androidNotificationChannelId: 'com.example.seal_player.audio', androidNotificationChannelName: 'Playback', androidNotificationOngoing: true);
+  await JustAudioBackground.init(
+    androidNotificationChannelId: 'com.example.seal_player.audio',
+    androidNotificationChannelName: 'Playback',
+    androidNotificationOngoing: true,
+    notificationColor: AppTheme.crimson, // accent Android uses for the notification, incl. the seek bar
+  );
   runApp(
     MultiProvider(
       providers: [
