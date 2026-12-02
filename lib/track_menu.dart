@@ -111,7 +111,7 @@ Future<void> showTrackOptions(BuildContext context, Track t, {String? inPlaylist
                 padding: const EdgeInsets.fromLTRB(16, 0, 12, 12),
                 child: Row(
                   children: [
-                    TrackArtwork(bytes: t.artwork, size: 52),
+                    TrackArtwork(bytes: t.artwork, artUri: t.artUri, size: 52),
                     const SizedBox(width: 14),
                     Expanded(
                       child: Column(
@@ -433,7 +433,7 @@ class _RelatedTracksPage extends StatelessWidget {
       itemBuilder: (context, index) {
         final track = tracks[index];
         return ListTile(
-          leading: TrackArtwork(bytes: track.artwork),
+          leading: TrackArtwork(bytes: track.artwork, artUri: track.artUri),
           title: Text(track.title, maxLines: 1, overflow: TextOverflow.ellipsis),
           subtitle: Text(track.artist ?? track.album ?? ''),
           onTap: () => context.read<PlayerController>().playQueue(tracks, index),

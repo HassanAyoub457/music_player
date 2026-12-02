@@ -83,8 +83,9 @@ class _LibraryPageState extends State<LibraryPage> {
               ],
             ),
           ),
+          if (c.scanning && c.library.isNotEmpty) const LinearProgressIndicator(minHeight: 2), // rescanning, the cached list stays usable
           Expanded(
-            child: c.scanning
+            child: c.scanning && c.library.isEmpty
                 ? const Center(child: CircularProgressIndicator())
                 : RefreshIndicator(
                     onRefresh: c.scan,
@@ -106,7 +107,7 @@ class _LibraryPageState extends State<LibraryPage> {
                               return ListTile(
                                 selected: selected,
                                 selectedTileColor: Theme.of(context).colorScheme.secondaryContainer,
-                                leading: selected ? const CircleAvatar(child: Icon(Icons.check)) : TrackArtwork(bytes: t.artwork, playing: playing),
+                                leading: selected ? const CircleAvatar(child: Icon(Icons.check)) : TrackArtwork(bytes: t.artwork, artUri: t.artUri, playing: playing),
                                 title: Text(
                                   t.title,
                                   maxLines: 1,

@@ -45,7 +45,7 @@ class HiddenSongsPage extends StatelessWidget {
                 final path = paths[i];
                 final t = byPath[path];
                 return ListTile(
-                  leading: t != null ? TrackArtwork(bytes: t.artwork) : const Icon(Icons.music_off),
+                  leading: t != null ? TrackArtwork(bytes: t.artwork, artUri: t.artUri) : const Icon(Icons.music_off),
                   title: Text(titleOf(path), maxLines: 1, overflow: TextOverflow.ellipsis),
                   subtitle: Text(t == null ? 'File not found' : (t.artist ?? ''), maxLines: 1, overflow: TextOverflow.ellipsis),
                   // Tapping plays it, so you can check what a hidden song is.

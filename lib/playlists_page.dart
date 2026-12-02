@@ -158,7 +158,7 @@ class PlaylistDetailPage extends StatelessWidget {
                       final playing = c.current?.path == t.path;
                       return ListTile(
                         key: ValueKey(t.path),
-                        leading: TrackArtwork(bytes: t.artwork, playing: playing),
+                        leading: TrackArtwork(bytes: t.artwork, artUri: t.artUri, playing: playing),
                         title: Text(
                           t.title,
                           maxLines: 1,

@@ -1,4 +1,5 @@
 import 'dart:async';
+import 'dart:io';
 import 'dart:math' as math;
 import 'dart:typed_data';
 
@@ -8,17 +9,30 @@ import 'package:provider/provider.dart';
 
 import 'player_controller.dart';
 
+/// Cover image from memory when we have bytes, otherwise from the saved cover
+/// file. Returns null when the track has no cover at all. Both are decoded at
+/// [cacheSize] pixels instead of full size.
+Widget? coverImage({Uint8List? bytes, Uri? artUri, required int cacheSize, required Widget Function() fallback, BoxFit fit = BoxFit.cover}) {
+  if (bytes != null && bytes.isNotEmpty) {
+    return Image.memory(bytes, fit: fit, cacheWidth: cacheSize, gaplessPlayback: true, filterQuality: FilterQuality.low, errorBuilder: (_, _, _) => fallback());
+  }
+  if (artUri != null) {
+    return Image.file(File(artUri.toFilePath()), fit: fit, cacheWidth: cacheSize, gaplessPlayback: true, filterQuality: FilterQuality.low, errorBuilder: (_, _, _) => fallback());
+  }
+  return null;
+}
+
 class TrackArtwork extends StatelessWidget {
   final Uint8List? bytes;
+  final Uri? artUri; // used when [bytes] is null (tracks loaded from the library cache)
   final double size;
   final bool playing;
 
-  const TrackArtwork({super.key, required this.bytes, this.size = 52, this.playing = false});
+  const TrackArtwork({super.key, this.bytes, this.artUri, this.size = 52, this.playing = false});
 
   @override
   Widget build(BuildContext context) {
     final colors = Theme.of(context).colorScheme;
-    final image = bytes;
     // A small oversampling cushion keeps thumbnails crisp without decoding
     // the full-size embedded cover.
     final cacheSize = (size * 1.25 * MediaQuery.devicePixelRatioOf(context)).round();
@@ -27,17 +41,7 @@ class TrackArtwork extends StatelessWidget {
       child: SizedBox(
         width: size,
         height: size,
-        child: image != null && image.isNotEmpty
-            // ignore: unnecessary_underscores
-            ? Image.memory(
-                image,
-                fit: BoxFit.cover,
-                cacheWidth: cacheSize,
-                gaplessPlayback: true,
-                filterQuality: FilterQuality.low,
-                errorBuilder: (_, _, _) => _placeholder(colors),
-              )
-            : _placeholder(colors),
+        child: coverImage(bytes: bytes, artUri: artUri, cacheSize: cacheSize, fallback: () => _placeholder(colors)) ?? _placeholder(colors),
       ),
     );
   }
@@ -59,9 +63,10 @@ const int kDiscHz = int.fromEnvironment('DISC_HZ', defaultValue: 60);
 /// when paused.
 class SpinningDisc extends StatefulWidget {
   final Uint8List? bytes;
+  final Uri? artUri; // used when [bytes] is null (tracks loaded from the library cache)
   final double size;
 
-  const SpinningDisc({super.key, required this.bytes, this.size = 52});
+  const SpinningDisc({super.key, this.bytes, this.artUri, this.size = 52});
 
   @override
   State<SpinningDisc> createState() => _SpinningDiscState();
@@ -125,7 +130,6 @@ class _SpinningDiscState extends State<SpinningDisc> {
     final s = widget.size;
     final art = s * 0.75;
     final cacheSize = (art * 1.25 * MediaQuery.devicePixelRatioOf(context)).round();
-    final image = widget.bytes;
     // Outer boundary absorbs the per-tick repaint so the mini player around it
     // is not redrawn; the inner boundary caches the disc, so each tick the GPU
     // only rotates one ready-made layer.
@@ -144,17 +148,7 @@ class _SpinningDiscState extends State<SpinningDisc> {
                   child: SizedBox(
                     width: art,
                     height: art,
-                    child: image != null && image.isNotEmpty
-                        // ignore: unnecessary_underscores
-                        ? Image.memory(
-                            image,
-                            fit: BoxFit.cover,
-                            cacheWidth: cacheSize,
-                            gaplessPlayback: true,
-                            filterQuality: FilterQuality.low,
-                            errorBuilder: (_, _, _) => _fallback(colors),
-                          )
-                        : _fallback(colors),
+                    child: coverImage(bytes: widget.bytes, artUri: widget.artUri, cacheSize: cacheSize, fallback: () => _fallback(colors)) ?? _fallback(colors),
                   ),
                 ),
               ],

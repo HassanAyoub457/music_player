@@ -61,7 +61,7 @@ class MiniPlayer extends StatelessWidget {
         clipBehavior: Clip.antiAlias,
         child: ListTile(
           onTap: () => Navigator.push(context, MaterialPageRoute(builder: (_) => const NowPlayingPage())),
-          leading: SpinningDisc(bytes: t.artwork, size: 52),
+          leading: SpinningDisc(bytes: t.artwork, artUri: t.artUri, size: 52),
           title: Text(t.title, maxLines: 1, overflow: TextOverflow.ellipsis),
 
           trailing: Row(
@@ -141,7 +141,13 @@ class NowPlayingPage extends StatelessWidget {
                         // show the small thumbnail until the full cover is loaded
                         final bytes = snap.data ?? t.artwork;
                         if (bytes == null || bytes.isEmpty) {
-                          return Icon(Icons.music_note, size: 96, color: cs.onPrimaryContainer);
+                          // Full cover not read yet (or none): use the saved cover file if there is one.
+                          return coverImage(
+                                artUri: t.artUri,
+                                cacheSize: (320 * MediaQuery.devicePixelRatioOf(context)).round(),
+                                fallback: () => Icon(Icons.music_note, size: 96, color: cs.onPrimaryContainer),
+                              ) ??
+                              Icon(Icons.music_note, size: 96, color: cs.onPrimaryContainer);
                         }
                         return Image.memory(
                           bytes,

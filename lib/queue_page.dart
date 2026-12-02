@@ -122,7 +122,7 @@ class _QueuePageState extends State<QueuePage> {
                           duration: const Duration(milliseconds: 250),
                           color: highlighted ? Theme.of(context).colorScheme.primaryContainer : Colors.transparent,
                           child: ListTile(
-                            leading: TrackArtwork(bytes: t.artwork, playing: playing),
+                            leading: TrackArtwork(bytes: t.artwork, artUri: t.artUri, playing: playing),
                             title: Text(
                               t.title,
                               maxLines: 1,

@@ -23,7 +23,9 @@ class Track {
   Duration? duration;
   int? bitrate;
   Uint8List? artwork;
-  Uri? artUri; // cover saved as a file, handed to the media notification
+  Uri? artUri; // cover saved as a file, handed to the media notification and read by the cover widgets
+  int? fileSize; // size and modified time when the tags were read, to spot changed files
+  int? modifiedMs;
   Track(this.path) : title = p.basenameWithoutExtension(path);
 
   Track clone() => Track(path)
@@ -35,7 +37,9 @@ class Track {
     ..duration = duration
     ..bitrate = bitrate
     ..artwork = artwork
-    ..artUri = artUri;
+    ..artUri = artUri
+    ..fileSize = fileSize
+    ..modifiedMs = modifiedMs;
 }
 
 class PlayerController extends ChangeNotifier {
@@ -51,6 +55,7 @@ class PlayerController extends ChangeNotifier {
   bool _rescanQueued = false;
   bool _askedStorage = false;
   final Map<String, Track> _cache = {}; // path -> track with tags read
+  static const _libraryCacheKey = 'scannedLibraryV1';
   // Small list thumbnails, shared between tracks with the same cover.
   final Map<String, Future<Uint8List?>> _thumbs = {};
   // Full-size cover, only kept for the few tracks that were shown big.
@@ -120,6 +125,19 @@ class PlayerController extends ChangeNotifier {
         playlists = (jsonDecode(raw) as Map<String, dynamic>).map((k, v) => MapEntry(k, List<String>.from(v as List)));
       } catch (_) {}
     }
+    // Make the last known library available before touching external storage.
+    // This keeps the app usable while a slow or permission-blocked scan runs.
+    final cached = prefs.getString(_libraryCacheKey);
+    if (cached != null) {
+      try {
+        final entries = (jsonDecode(cached) as List).cast<Map<String, dynamic>>();
+        library = entries.map(_trackFromJson).toList();
+        _cache.addEntries(library.map((track) => MapEntry(track.path, track)));
+        _index = {for (final track in library) track.path: track};
+      } catch (e) {
+        debugPrint('scan cache could not be loaded: $e');
+      }
+    }
     player.currentIndexStream.listen((_) {
       if (_pinned == null) notifyListeners(); // ignore index churn while reordering
     });
@@ -147,13 +165,20 @@ class PlayerController extends ChangeNotifier {
     );
   }
 
+  /// True if any storage permission that lets us read music is granted.
+  Future<bool> _hasStorageAccess() async {
+    if (!Platform.isAndroid) return true;
+    return await Permission.manageExternalStorage.isGranted || await Permission.audio.isGranted || await Permission.storage.isGranted;
+  }
+
   Directory? _artDir;
 
-  /// Saves a cover to the cache folder (once per distinct image) so the
-  /// notification can load it by file URI. Returns null if it can't be saved.
+  /// Saves a cover to a persistent app folder (once per distinct image) so the
+  /// notification and the cover widgets can load it by file URI. Returns null
+  /// if it can't be saved.
   Future<Uri?> _artUriFor(Uint8List bytes) async {
     try {
-      _artDir ??= await Directory(p.join((await getTemporaryDirectory()).path, 'notif_art')).create(recursive: true);
+      _artDir ??= await Directory(p.join((await getApplicationSupportDirectory()).path, 'notif_art')).create(recursive: true);
       final file = File(p.join(_artDir!.path, '${bytes.length}_${Object.hashAll(bytes)}.img'));
       if (!await file.exists()) await file.writeAsBytes(bytes, flush: true);
       return Uri.file(file.path);
@@ -209,6 +234,11 @@ class PlayerController extends ChangeNotifier {
   Future<Track> _load(String path) async {
     final t = Track(path);
     try {
+      final stat = await File(path).stat();
+      t.fileSize = stat.size;
+      t.modifiedMs = stat.modified.millisecondsSinceEpoch;
+    } catch (_) {}
+    try {
       final md = await Future.value(readMetadata(File(path), getImage: true));
       final title = md.title?.trim();
       final artist = md.artist?.trim();
@@ -223,16 +253,63 @@ class PlayerController extends ChangeNotifier {
       t.genre = md.genres.isEmpty ? null : md.genres.join(', ');
       t.duration = md.duration;
       t.bitrate = md.bitrate;
-      // `artwork` is only the small thumbnail; the full image is not kept.
+      // The cover lives in a file (artUri) and the widgets read it from there,
+      // so full-size bytes are only kept in memory if that file couldn't be saved.
       if (md.pictures.isNotEmpty) {
         final full = md.pictures.first.bytes;
-        t.artwork = useThumbs ? await _thumbFor(full) : full;
         t.artUri = await _artUriFor(full);
+        if (useThumbs) {
+          t.artwork = await _thumbFor(full);
+        } else if (t.artUri == null) {
+          t.artwork = full;
+        }
       }
     } catch (_) {
       // unsupported format or no tags: filename fallback
     }
     return t;
+  }
+
+  Track _trackFromJson(Map<String, dynamic> json) {
+    final track = Track(json['path'] as String)
+      ..title = json['title'] as String? ?? p.basenameWithoutExtension(json['path'] as String)
+      ..artist = json['artist'] as String?
+      ..album = json['album'] as String?
+      ..albumArtist = json['albumArtist'] as String?
+      ..genre = json['genre'] as String?
+      ..duration = json['durationMs'] == null ? null : Duration(milliseconds: json['durationMs'] as int)
+      ..bitrate = json['bitrate'] as int?
+      ..fileSize = json['size'] as int?
+      ..modifiedMs = json['modifiedMs'] as int?;
+    final artPath = json['artPath'] as String?;
+    if (artPath != null) track.artUri = Uri.file(artPath);
+    return track;
+  }
+
+  Map<String, dynamic> _trackToJson(Track track) {
+    return {
+      'path': track.path,
+      'title': track.title,
+      'artist': track.artist,
+      'album': track.album,
+      'albumArtist': track.albumArtist,
+      'genre': track.genre,
+      'durationMs': track.duration?.inMilliseconds,
+      'bitrate': track.bitrate,
+      'artPath': track.artUri?.toFilePath(),
+      'size': track.fileSize,
+      'modifiedMs': track.modifiedMs,
+    };
+  }
+
+  Future<void> _saveLibraryCache() async {
+    try {
+      final entries = library.map(_trackToJson).toList();
+      final prefs = await SharedPreferences.getInstance();
+      await prefs.setString(_libraryCacheKey, jsonEncode(entries));
+    } catch (e) {
+      debugPrint('scan cache could not be saved: $e');
+    }
   }
 
   Future<void> scan() async {
@@ -242,8 +319,27 @@ class PlayerController extends ChangeNotifier {
     }
     scanning = true;
     notifyListeners();
+    try {
+      await _scanOnce();
+    } catch (e, st) {
+      debugPrint('scan failed: $e\n$st');
+    } finally {
+      // Always reset, otherwise one failed scan would block every later one.
+      scanning = false;
+      notifyListeners();
+    }
+    if (_rescanQueued) {
+      _rescanQueued = false;
+      await scan();
+    }
+  }
 
-    await _requestStorage();
+  Future<void> _scanOnce() async {
+    // A permission request that never returns must not freeze the scan.
+    await _requestStorage().timeout(
+      const Duration(seconds: 20),
+      onTimeout: () => debugPrint('scan: permission request is slow, scanning anyway'),
+    );
 
     final roots = [
       await downloadDir(),
@@ -269,21 +365,53 @@ class PlayerController extends ChangeNotifier {
         debugPrint('scan: error in ${dir.path}: $e');
       }
     }
+    // Without storage access the folders look empty; keep the cached library
+    // instead of replacing it with nothing.
+    if (found.isEmpty && library.isNotEmpty && !await _hasStorageAccess()) {
+      debugPrint('scan: no storage access, keeping the cached library');
+      return;
+    }
+    final cachedEntries = <String, Map<String, dynamic>>{};
+    try {
+      final prefs = await SharedPreferences.getInstance();
+      final raw = prefs.getString(_libraryCacheKey);
+      if (raw != null) {
+        for (final item in (jsonDecode(raw) as List).cast<Map<String, dynamic>>()) {
+          cachedEntries[item['path'] as String] = item;
+        }
+      }
+    } catch (_) {}
     final tracks = <Track>[];
     var n = 0;
     for (final path in found) {
-      tracks.add(_cache[path] ??= await _load(path));
+      final cachedTrack = _cache[path];
+      final cachedEntry = cachedEntries[path];
+      var unchanged = false;
+      if (cachedEntry != null) {
+        try {
+          final stat = await File(path).stat();
+          unchanged = stat.size == cachedEntry['size'] && stat.modified.millisecondsSinceEpoch == cachedEntry['modifiedMs'];
+        } catch (_) {}
+      }
+      Track? track;
+      if (cachedEntry != null && !unchanged) {
+        track = null; // file changed on disk since it was cached: read its tags again
+      } else if (cachedTrack != null) {
+        track = cachedTrack;
+      } else if (cachedEntry != null) {
+        track = _trackFromJson(cachedEntry);
+      }
+      // The saved cover file is gone (cleared by the system, say): reload to rebuild it.
+      final art = track?.artUri;
+      if (art != null && !await File(art.toFilePath()).exists()) track = null;
+      track ??= await _load(path);
+      _cache[path] = track;
+      tracks.add(track);
       if (++n % 20 == 0) await Future.delayed(Duration.zero); // keep UI smooth
     }
     library = tracks..sort((a, b) => a.title.toLowerCase().compareTo(b.title.toLowerCase()));
     _index = {for (final t in library) t.path: t};
-    scanning = false;
-    notifyListeners();
-
-    if (_rescanQueued) {
-      _rescanQueued = false;
-      await scan();
-    }
+    await _saveLibraryCache();
   }
 
   AudioSource _src(Track t) => AudioSource.uri(
@@ -465,8 +593,7 @@ class PlayerController extends ChangeNotifier {
 
   // ---------------- queue ----------------
 
-  /// Inserts right after the current song. With shuffle on, "next" follows
-  /// the shuffled order, so the song may not play immediately after.
+  /// Inserts right after the current song.
   Future<void> playNext(Track t) async {
     final src = _source;
     if (src == null || queue.isEmpty) return playQueue([t], 0);
@@ -626,6 +753,7 @@ class PlayerController extends ChangeNotifier {
       ..artist = artist.trim().isEmpty ? null : artist.trim()
       ..album = album.trim().isEmpty ? null : album.trim()
       ..genre = genre.trim().isEmpty ? null : genre.trim();
+    await _restat(track);
     _cache[track.path] = track;
     _index.remove(oldPath);
     _index[track.path] = track;
@@ -637,7 +765,9 @@ class PlayerController extends ChangeNotifier {
           ..artist = track.artist
           ..album = track.album
           ..albumArtist = track.albumArtist
-          ..genre = track.genre;
+          ..genre = track.genre
+          ..fileSize = track.fileSize
+          ..modifiedMs = track.modifiedMs;
       }
     }
     if (pathChanged) {
@@ -666,17 +796,32 @@ class PlayerController extends ChangeNotifier {
     });
     final thumb = useThumbs ? (await _thumbFor(bytes) ?? bytes) : bytes;
     final artUri = await _artUriFor(bytes);
-    track.artwork = thumb;
+    // Widgets read the cover from its file; keep bytes only if that failed.
+    final inMemory = (useThumbs || artUri == null) ? thumb : null;
+    track.artwork = inMemory;
     track.artUri = artUri;
+    await _restat(track); // tags were just rewritten, so size/time changed
     _fullArt[track.path] = Future.value(bytes);
     _cache[track.path] = track;
     for (final item in [...library, ...queue]) {
       if (item.path == track.path) {
-        item.artwork = thumb;
+        item.artwork = inMemory;
         item.artUri = artUri;
+        item.fileSize = track.fileSize;
+        item.modifiedMs = track.modifiedMs;
       }
     }
     notifyListeners();
+  }
+
+  /// Re-reads a file's size and modified time after the app itself changed it,
+  /// so the next scan doesn't mistake our own edit for an outside change.
+  Future<void> _restat(Track t) async {
+    try {
+      final stat = await File(t.path).stat();
+      t.fileSize = stat.size;
+      t.modifiedMs = stat.modified.millisecondsSinceEpoch;
+    } catch (_) {}
   }
 
   Future<void> refreshTrack(Track track) async {
@@ -690,7 +835,9 @@ class PlayerController extends ChangeNotifier {
       ..duration = refreshed.duration
       ..bitrate = refreshed.bitrate
       ..artwork = refreshed.artwork
-      ..artUri = refreshed.artUri;
+      ..artUri = refreshed.artUri
+      ..fileSize = refreshed.fileSize
+      ..modifiedMs = refreshed.modifiedMs;
     _cache[track.path] = track;
     notifyListeners();
   }
