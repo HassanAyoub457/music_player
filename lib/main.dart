@@ -59,6 +59,8 @@ class Home extends StatefulWidget {
 class _HomeState extends State<Home> {
   int tab = 0;
 
+  static const _titles = ['Library', 'Playlists', 'Search', 'Download', 'Hidden songs'];
+
   @override
   void initState() {
     super.initState();
@@ -71,16 +73,9 @@ class _HomeState extends State<Home> {
   @override
   Widget build(BuildContext context) => Scaffold(
     appBar: AppBar(
-      title: Text(const ['Library', 'Playlists', 'Search', 'Download'][tab]),
-      actions: [
-        IconButton(
-          tooltip: 'Hidden songs',
-          icon: const Icon(Icons.visibility_off_outlined),
-          onPressed: () => Navigator.push(context, MaterialPageRoute(builder: (_) => const HiddenSongsPage())),
-        ),
-      ],
+      title: Text(_titles[tab]),
     ),
-    body: IndexedStack(index: tab, children: const [LibraryPage(), PlaylistsPage(), SearchPage(), DownloadPage()]),
+    body: IndexedStack(index: tab, children: const [LibraryPage(), PlaylistsPage(), SearchPage(), DownloadPage(), HiddenSongsPage()]),
     bottomNavigationBar: Column(
       mainAxisSize: MainAxisSize.min,
       children: [
@@ -93,6 +88,7 @@ class _HomeState extends State<Home> {
             NavigationDestination(icon: Icon(Icons.queue_music), label: 'Playlists'),
             NavigationDestination(icon: Icon(Icons.search), label: 'Search'),
             NavigationDestination(icon: Icon(Icons.download), label: 'Download'),
+            NavigationDestination(icon: Icon(Icons.visibility_off_outlined), label: 'Hidden'),
           ],
         ),
       ],
