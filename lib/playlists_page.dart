@@ -14,87 +14,77 @@ class PlaylistsPage extends StatelessWidget {
     final c = context.watch<PlayerController>();
     final names = c.playlists.keys.toList();
 
-    return SafeArea(
-      child: Column(
-        children: [
-          Padding(
-            padding: const EdgeInsets.fromLTRB(16, 12, 16, 4),
-            child: Row(
-              children: [
-                Text('Playlists', style: Theme.of(context).textTheme.titleLarge),
-                const Spacer(),
-                FilledButton.tonalIcon(
-                  icon: const Icon(Icons.add),
-                  label: const Text('New'),
-                  onPressed: () async {
-                    final n = await askName(context, title: 'New playlist', action: 'Create');
-                    if (n == null) return;
-                    final ok = await c.createPlaylist(n);
-                    if (!ok && context.mounted) {
-                      toast(context, 'Name is empty or already used');
-                    }
-                  },
-                ),
-              ],
-            ),
-          ),
-          Expanded(
-            child: names.isEmpty
-                ? const Center(
-                    child: Padding(
-                      padding: EdgeInsets.all(32),
-                      child: Text('No playlists yet.\nTap New, or use ⋮ on a song → Add to playlist.', textAlign: TextAlign.center),
-                    ),
-                  )
-                : ListView.builder(
-                    itemCount: names.length,
-                    itemBuilder: (_, i) {
-                      final n = names[i];
-                      return ListTile(
-                        leading: const Icon(Icons.queue_music),
-                        title: Text(n),
-                        subtitle: Text('${c.tracksOf(n).length} songs'),
-                        onTap: () => Navigator.push(context, MaterialPageRoute(builder: (_) => PlaylistDetailPage(name: n))),
-                        trailing: PopupMenuButton<String>(
-                          onSelected: (v) async {
-                            final tracks = c.tracksOf(n);
-                            if (v == 'play') {
-                              if (tracks.isNotEmpty) {
-                                await c.playQueue(tracks, 0);
-                                if (context.mounted) {
-                                  Navigator.push(context, MaterialPageRoute(builder: (_) => const NowPlayingPage()));
-                                }
-                              }
-                            } else if (v == 'play_next') {
-                              for (final track in tracks.reversed) {
-                                await c.playNext(track);
-                              }
-                            } else if (v == 'rename') {
-                              final nn = await askName(context, title: 'Rename playlist', initial: n);
-                              if (nn == null || nn == n) return;
-                              final ok = await c.renamePlaylist(n, nn);
-                              if (!ok && context.mounted) {
-                                toast(context, 'Name is empty or already used');
-                              }
-                            } else if (v == 'delete') {
-                              if (await confirm(context, 'Delete playlist?', n, 'Delete')) {
-                                await c.deletePlaylist(n);
-                              }
-                            }
-                          },
-                          itemBuilder: (_) => const [
-                            PopupMenuItem(value: 'play', child: Text('Play')),
-                            PopupMenuItem(value: 'play_next', child: Text('Play next')),
-                            PopupMenuItem(value: 'rename', child: Text('Rename')),
-                            PopupMenuItem(value: 'delete', child: Text('Delete')),
-                          ],
-                        ),
-                      );
-                    },
-                  ),
+    return Scaffold(
+      appBar: AppBar(
+        title: const Text('Playlists'),
+        actions: [
+          IconButton(
+            icon: const Icon(Icons.add),
+            tooltip: 'New playlist',
+            onPressed: () async {
+              final n = await askName(context, title: 'New playlist', action: 'Create');
+              if (n == null) return;
+              final ok = await c.createPlaylist(n);
+              if (!ok && context.mounted) {
+                toast(context, 'Name is empty or already used');
+              }
+            },
           ),
         ],
       ),
+      body: names.isEmpty
+          ? const Center(
+              child: Padding(
+                padding: EdgeInsets.all(32),
+                child: Text('No playlists yet.\nTap + or use ⋮ on a song → Add to playlist.', textAlign: TextAlign.center),
+              ),
+            )
+          : ListView.builder(
+              itemCount: names.length,
+              itemBuilder: (_, i) {
+                final n = names[i];
+                return ListTile(
+                  leading: const Icon(Icons.queue_music),
+                  title: Text(n),
+                  subtitle: Text('${c.tracksOf(n).length} songs'),
+                  onTap: () => Navigator.push(context, MaterialPageRoute(builder: (_) => PlaylistDetailPage(name: n))),
+                  trailing: PopupMenuButton<String>(
+                    onSelected: (v) async {
+                      final tracks = c.tracksOf(n);
+                      if (v == 'play') {
+                        if (tracks.isNotEmpty) {
+                          await c.playQueue(tracks, 0);
+                          if (context.mounted) {
+                            Navigator.push(context, MaterialPageRoute(builder: (_) => const NowPlayingPage()));
+                          }
+                        }
+                      } else if (v == 'play_next') {
+                        for (final track in tracks.reversed) {
+                          await c.playNext(track);
+                        }
+                      } else if (v == 'rename') {
+                        final nn = await askName(context, title: 'Rename playlist', initial: n);
+                        if (nn == null || nn == n) return;
+                        final ok = await c.renamePlaylist(n, nn);
+                        if (!ok && context.mounted) {
+                          toast(context, 'Name is empty or already used');
+                        }
+                      } else if (v == 'delete') {
+                        if (await confirm(context, 'Delete playlist?', n, 'Delete')) {
+                          await c.deletePlaylist(n);
+                        }
+                      }
+                    },
+                    itemBuilder: (_) => const [
+                      PopupMenuItem(value: 'play', child: Text('Play')),
+                      PopupMenuItem(value: 'play_next', child: Text('Play next')),
+                      PopupMenuItem(value: 'rename', child: Text('Rename')),
+                      PopupMenuItem(value: 'delete', child: Text('Delete')),
+                    ],
+                  ),
+                );
+              },
+            ),
     );
   }
 }

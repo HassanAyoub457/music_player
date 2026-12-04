@@ -73,12 +73,7 @@ class _SearchPageState extends State<SearchPage> {
     });
     ScaffoldMessenger.of(context)
       ..hideCurrentSnackBar()
-      ..showSnackBar(
-        SnackBar(
-          content: Text('Downloading "${r.title}" — progress is on the Download tab'),
-          duration: const Duration(seconds: 3),
-        ),
-      );
+      ..showSnackBar(SnackBar(content: Text('Downloading "${r.title}" — progress is on the Download tab'), duration: const Duration(seconds: 3)));
   }
 
   /// Spinner while downloading, check when done, and a retry button if it
@@ -89,14 +84,7 @@ class _SearchPageState extends State<SearchPage> {
     if (starting.contains(r.id) || active) {
       return Padding(
         padding: const EdgeInsets.all(14),
-        child: SizedBox(
-          width: 20,
-          height: 20,
-          child: CircularProgressIndicator(
-            strokeWidth: 2,
-            value: job != null && job.progress > 0 ? job.progress : null,
-          ),
-        ),
+        child: SizedBox(width: 20, height: 20, child: CircularProgressIndicator(strokeWidth: 2, value: job != null && job.progress > 0 ? job.progress : null)),
       );
     }
     if (job != null && job.done) {
@@ -104,9 +92,7 @@ class _SearchPageState extends State<SearchPage> {
     }
     final retry = job != null; // failed or cancelled
     return IconButton(
-      tooltip: retry
-          ? 'Download failed \u2014 tap to retry'
-          : (audio ? 'Download audio ($format)' : 'Download video'),
+      tooltip: retry ? 'Download failed \u2014 tap to retry' : (audio ? 'Download audio ($format)' : 'Download video'),
       icon: Icon(retry ? Icons.refresh : Icons.download),
       onPressed: d.ready ? () => _download(d, r) : null,
     );
@@ -125,19 +111,12 @@ class _SearchPageState extends State<SearchPage> {
               r.thumbnail,
               fit: BoxFit.cover,
               cacheWidth: 192,
-              errorBuilder: (_, _, _) => const ColoredBox(
-                color: Colors.black26,
-                child: Icon(Icons.music_video),
-              ),
+              errorBuilder: (_, _, _) => const ColoredBox(color: Colors.black26, child: Icon(Icons.music_video)),
             ),
           ),
         ),
         title: Text(r.title, maxLines: 2, overflow: TextOverflow.ellipsis),
-        subtitle: Text(
-          [if (r.channel.isNotEmpty) r.channel, _duration(r.duration)].join(' · '),
-          maxLines: 3,
-          overflow: TextOverflow.ellipsis,
-        ),
+        subtitle: Text([if (r.channel.isNotEmpty) r.channel, _duration(r.duration)].join(' · '), maxLines: 3, overflow: TextOverflow.ellipsis),
         trailing: _trailing(d, r),
       ),
     );
@@ -148,8 +127,9 @@ class _SearchPageState extends State<SearchPage> {
     final d = context.watch<Downloader>();
     final active = d.jobs.values.where((j) => !j.done && !j.failed && !j.cancelled).length;
 
-    return SafeArea(
-      child: ListView(
+    return Scaffold(
+      appBar: AppBar(title: const Text('Search')),
+      body: ListView(
         padding: const EdgeInsets.all(16),
         children: [
           if (d.initError != null)
@@ -169,10 +149,7 @@ class _SearchPageState extends State<SearchPage> {
                       padding: EdgeInsets.all(12),
                       child: SizedBox(width: 24, height: 24, child: CircularProgressIndicator(strokeWidth: 2)),
                     )
-                  : IconButton(
-                      icon: const Icon(Icons.search),
-                      onPressed: d.ready ? () => _search(d) : null,
-                    ),
+                  : IconButton(icon: const Icon(Icons.search), onPressed: d.ready ? () => _search(d) : null),
             ),
           ),
           const SizedBox(height: 12),
@@ -194,11 +171,7 @@ class _SearchPageState extends State<SearchPage> {
                 onChanged: (v) => setState(() => format = v!),
               ),
             ),
-          if (active > 0)
-            Padding(
-              padding: const EdgeInsets.only(top: 12),
-              child: Text('$active downloading — see the Download tab'),
-            ),
+          if (active > 0) Padding(padding: const EdgeInsets.only(top: 12), child: Text('$active downloading — see the Download tab')),
           const SizedBox(height: 12),
           if (searchError != null) Padding(padding: const EdgeInsets.only(bottom: 8), child: Text(searchError!)),
           for (final r in results) _resultTile(d, r),

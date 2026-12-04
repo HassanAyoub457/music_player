@@ -12,7 +12,6 @@ class LibraryPage extends StatefulWidget {
 }
 
 class _LibraryPageState extends State<LibraryPage> {
-  // String q = '';
   bool favsOnly = false;
   TextEditingController q = TextEditingController(text: '');
   final Set<String> selectedPaths = {};
@@ -37,8 +36,9 @@ class _LibraryPageState extends State<LibraryPage> {
         )
         .toList();
 
-    return SafeArea(
-      child: Column(
+    return Scaffold(
+      appBar: AppBar(title: const Text('Library')),
+      body: Column(
         children: [
           Padding(
             padding: const EdgeInsets.fromLTRB(16, 12, 16, 4),
@@ -48,12 +48,7 @@ class _LibraryPageState extends State<LibraryPage> {
               decoration: InputDecoration(
                 hintText: 'Search songs',
                 prefixIcon: const Icon(Icons.search),
-                // suffixIcon: IconButton(
-                //   icon: Icon(favsOnly ? Icons.favorite : Icons.favorite_border),
-                //   tooltip: 'Favorites only',
-                //   onPressed: () => setState(() => favsOnly = !favsOnly),
-                // ),
-                suffixIcon: q.text.isNotEmpty ? IconButton(onPressed: () => setState(() => q.clear()), icon: Icon(Icons.clear)) : null,
+                suffixIcon: q.text.isNotEmpty ? IconButton(onPressed: () => setState(() => q.clear()), icon: const Icon(Icons.clear)) : null,
                 border: OutlineInputBorder(borderRadius: BorderRadius.circular(5)),
               ),
             ),
@@ -83,7 +78,7 @@ class _LibraryPageState extends State<LibraryPage> {
               ],
             ),
           ),
-          if (c.scanning && c.library.isNotEmpty) const LinearProgressIndicator(minHeight: 2), // rescanning, the cached list stays usable
+          if (c.scanning && c.library.isNotEmpty) const LinearProgressIndicator(minHeight: 2),
           Expanded(
             child: c.scanning && c.library.isEmpty
                 ? const Center(child: CircularProgressIndicator())

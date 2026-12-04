@@ -21,7 +21,7 @@ Future<void> main() async {
     androidNotificationChannelId: 'com.example.seal_player.audio',
     androidNotificationChannelName: 'Playback',
     androidNotificationOngoing: true,
-    notificationColor: AppTheme.crimson, // accent Android uses for the notification, incl. the seek bar
+    notificationColor: AppTheme.crimson,
   );
   runApp(
     MultiProvider(
@@ -33,7 +33,6 @@ Future<void> main() async {
         title: 'Seal Player',
         themeMode: ThemeMode.dark,
         theme: AppTheme.dark(),
-        // One gradient behind every page; scaffolds are transparent.
         builder: (context, child) => flatBg
             ? ColoredBox(color: const Color(0xFF2A0F2E), child: child)
             : DecoratedBox(
@@ -46,8 +45,6 @@ Future<void> main() async {
   );
 }
 
-/// Profiling switch: `--dart-define=FLAT_BG=true` swaps the app-wide gradient
-/// for a solid colour so its GPU cost can be measured.
 const bool flatBg = bool.fromEnvironment('FLAT_BG');
 
 class Home extends StatefulWidget {
@@ -58,8 +55,6 @@ class Home extends StatefulWidget {
 
 class _HomeState extends State<Home> {
   int tab = 0;
-
-  static const _titles = ['Library', 'Playlists', 'Search', 'Download', 'Hidden songs'];
 
   @override
   void initState() {
@@ -72,9 +67,6 @@ class _HomeState extends State<Home> {
 
   @override
   Widget build(BuildContext context) => Scaffold(
-    appBar: AppBar(
-      title: Text(_titles[tab]),
-    ),
     body: IndexedStack(index: tab, children: const [LibraryPage(), PlaylistsPage(), SearchPage(), DownloadPage(), HiddenSongsPage()]),
     bottomNavigationBar: Column(
       mainAxisSize: MainAxisSize.min,

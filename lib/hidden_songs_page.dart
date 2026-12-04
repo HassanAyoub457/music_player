@@ -1,11 +1,9 @@
 import 'package:flutter/material.dart';
 import 'package:path/path.dart' as p;
 import 'package:provider/provider.dart';
-
 import 'player_controller.dart';
 import 'track_artwork.dart';
 import 'track_menu.dart' show confirm;
-import 'widgets.dart' show MiniPlayer;
 
 /// Songs hidden from the library, with a way to bring them back.
 class HiddenSongsPage extends StatelessWidget {
@@ -54,7 +52,6 @@ class HiddenSongsPage extends StatelessWidget {
                 );
               },
             ),
-      bottomNavigationBar: c.current == null ? null : const MiniPlayer(),
     );
   }
 }

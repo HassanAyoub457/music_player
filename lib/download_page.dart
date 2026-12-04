@@ -28,8 +28,9 @@ class _DownloadPageState extends State<DownloadPage> {
     final d = context.watch<Downloader>();
     final jobs = d.jobs.values.toList().reversed.toList();
 
-    return SafeArea(
-      child: ListView(
+    return Scaffold(
+      appBar: AppBar(title: const Text('Download')),
+      body: ListView(
         padding: const EdgeInsets.all(16),
         children: [
           OutlinedButton.icon(
